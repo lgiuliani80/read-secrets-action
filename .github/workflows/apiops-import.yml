@@ -1,0 +1,82 @@
+name: APIOps import
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
+jobs:
+  import:
+    runs-on: ${{ vars.APIOPS_RUNNER }}
+    env:
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      APIM_RESOURCE_GROUP: ${{ vars.APIM_SOURCE_RESOURCE_GROUP }}
+      APIM_SERVICE_NAME: ${{ vars.APIM_SOURCE_SERVICE_NAME }}
+      APIOPS_ARTIFACT_PATH: ${{ vars.APIOPS_ARTIFACT_PATH }}
+      APIOPS_VERSION: ${{ vars.APIOPS_VERSION }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      APIOPS_NODE_VERSION: ${{ vars.APIOPS_NODE_VERSION || '22' }}
+    steps:
+      - name: Validate configuration
+        shell: bash
+        run: |
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID APIM_RESOURCE_GROUP APIM_SERVICE_NAME APIOPS_ARTIFACT_PATH APIOPS_VERSION APIOPS_NODE_VERSION; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::GitHub variable $name is not configured."
+              exit 1
+            fi
+          done
+          if [[ ! "$APIOPS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::APIOPS_VERSION must be a specific package version."
+            exit 1
+          fi
+          if [[ ! "$APIOPS_ARTIFACT_PATH" =~ ^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_.-]+)*$ || "/$APIOPS_ARTIFACT_PATH/" == *"/../"* || "/$APIOPS_ARTIFACT_PATH/" == *"/./"* ]]; then
+            echo "::error::APIOPS_ARTIFACT_PATH must be a relative directory within the repository."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.APIOPS_NODE_VERSION }}
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Extract APIM configuration
+        shell: bash
+        run: |
+          npx --yes --package="@azure-tools/apiops-cli@$APIOPS_VERSION" apiops extract \
+            --subscription-id "$AZURE_SUBSCRIPTION_ID" \
+            --resource-group "$APIM_RESOURCE_GROUP" \
+            --service-name "$APIM_SERVICE_NAME" \
+            --output "$APIOPS_ARTIFACT_PATH" \
+            --remove-stale
+
+      - name: Generate branch name
+        id: branch
+        shell: bash
+        run: |
+          branch="apiops-import-${APIM_SERVICE_NAME}-$(date -u +%Y%m%dT%H%M)"
+          if ! git check-ref-format --branch "$branch" > /dev/null; then
+            echo "::error::Generated branch name is invalid."
+            exit 1
+          fi
+          printf 'name=%s\n' "$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Create pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: ${{ steps.branch.outputs.name }}
+          add-paths: ${{ vars.APIOPS_ARTIFACT_PATH }}
+          commit-message: Import APIM configuration
+          title: Import APIM configuration
+          body: Review the extracted configuration before merging.

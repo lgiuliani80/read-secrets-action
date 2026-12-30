@@ -1,0 +1,70 @@
+name: APIOps publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ${{ vars.APIOPS_RUNNER }}
+    env:
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      APIM_RESOURCE_GROUP: ${{ vars.APIM_TARGET_RESOURCE_GROUP }}
+      APIM_SERVICE_NAME: ${{ vars.APIM_TARGET_SERVICE_NAME }}
+      APIOPS_ARTIFACT_PATH: ${{ vars.APIOPS_ARTIFACT_PATH }}
+      APIOPS_VERSION: ${{ vars.APIOPS_VERSION }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      APIOPS_NODE_VERSION: ${{ vars.APIOPS_NODE_VERSION || '22' }}
+    steps:
+      - name: Validate configuration
+        shell: bash
+        run: |
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID APIM_RESOURCE_GROUP APIM_SERVICE_NAME APIOPS_ARTIFACT_PATH APIOPS_VERSION APIOPS_NODE_VERSION; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::GitHub variable $name is not configured."
+              exit 1
+            fi
+          done
+          if [[ ! "$APIOPS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::APIOPS_VERSION must be a specific package version."
+            exit 1
+          fi
+          if [[ ! "$APIOPS_ARTIFACT_PATH" =~ ^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_.-]+)*$ || "/$APIOPS_ARTIFACT_PATH/" == *"/../"* || "/$APIOPS_ARTIFACT_PATH/" == *"/./"* ]]; then
+            echo "::error::APIOPS_ARTIFACT_PATH must be a relative directory within the repository."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.APIOPS_NODE_VERSION }}
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate and publish APIM configuration
+        shell: bash
+        run: |
+          if [[ ! -d "$APIOPS_ARTIFACT_PATH" ]]; then
+            echo "::error::APIOps artifact directory does not exist."
+            exit 1
+          fi
+          npx --yes --package="@azure-tools/apiops-cli@$APIOPS_VERSION" apiops publish \
+            --subscription-id "$AZURE_SUBSCRIPTION_ID" \
+            --resource-group "$APIM_RESOURCE_GROUP" \
+            --service-name "$APIM_SERVICE_NAME" \
+            --source "$APIOPS_ARTIFACT_PATH" \
+            --dry-run
+          npx --yes --package="@azure-tools/apiops-cli@$APIOPS_VERSION" apiops publish \
+            --subscription-id "$AZURE_SUBSCRIPTION_ID" \
+            --resource-group "$APIM_RESOURCE_GROUP" \
+            --service-name "$APIM_SERVICE_NAME" \
+            --source "$APIOPS_ARTIFACT_PATH"

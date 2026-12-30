@@ -1,0 +1,118 @@
+name: Read Secrets
+description: |
+  Reads secrets from the specified Key Vault path. Requires:
+  
+  permissions:
+    contents: read
+    id-token: write
+
+  Use the retrieved secrets in subsequent steps via:
+
+  ${{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
+
+  NOTE: the LAST version of each secret will be retrieved.
+
+inputs:
+  url:
+    description: URL to the Key Vault "secrets" path.
+    required: true
+  secrets:
+    description: Comma separated list of secrets to read or "*" for all.
+    required: false
+    default: "*"
+  is-regex:
+    description: If true "secrets" in interpreted as a regex pattern.
+    required: false
+    default: false
+  debug-mode:
+    description: Enable debug mode.
+    required: false
+    default: false
+
+outputs:
+  secrets:
+    description: JSON object containing the secrets read from the Key Vault.
+    value: ${{ steps.read-secrets.outputs.secrets }}
+
+runs:
+  using: composite
+  steps:
+    - name: Read secret
+      id: read-secrets
+      shell: pwsh
+      env:
+        URL: ${{ inputs.url }}
+        SECRETS: ${{ inputs.secrets }}
+        IS_REGEX: ${{ inputs.is-regex }}
+        DEBUG_MODE: ${{ inputs.debug-mode }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        $apiVersion = "2025-07-01"
+        $Env:URL = $Env:URL.TrimEnd('/')
+
+        function Add-SecretMask {
+            param([string]$Secret)
+
+            $escapedSecret = $Secret.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            "::add-mask::$escapedSecret"
+        }
+
+        # Gets Github Action JWT token
+        $tokenResponse = irm -Headers @{ Authorization = "Bearer $Env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } "${Env:ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api%3a%2f%2fAzureADTokenExchange"
+
+        if ($Env:DEBUG_MODE -eq "true") {
+            $claimsB64Url = $tokenResponse.value.Split('.')[1]
+            $claimsBytes = [System.Buffers.Text.Base64Url]::DecodeFromChars($claimsB64Url)
+            $claimsJson = [System.Text.Encoding]::Utf8.GetString($claimsBytes)
+            $claims = $claimsJson | ConvertFrom-Json
+
+            Write-Host "* Issuer  : $($claims.iss)"
+            Write-Host "* Audience: $($claims.aud)"
+            Write-Host "* Subject : $($claims.sub)"
+        }
+
+        $result = @{}
+
+        if ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -ne "*") {
+            $secretsArray = ($Env:SECRETS -split ",").Trim() | Where-Object { $_ -ne "" }
+            foreach ($secretName in $secretsArray) {
+                $response = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } "${Env:URL}/${secretName}?api-version=$apiVersion"
+                $secretContent = $response.value
+                $result[$secretName] = $secretContent
+                Add-SecretMask $secretContent
+            }
+        } else {
+            $takeAll = ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -eq "*")
+            $vaultUri = [Uri]$Env:URL
+            $listUrl = "${Env:URL}?api-version=$apiVersion"
+            $visitedUrls = [System.Collections.Generic.HashSet[string]]::new()
+            $secretsToRetrieve = @(do {
+                if (-not $visitedUrls.Add($listUrl)) {
+                    throw "Key Vault returned a repeated pagination link."
+                }
+
+                $response = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } $listUrl
+                $response.value | Where-Object { $takeAll -or $_.name -match $Env:SECRETS } | ForEach-Object { $_.name }
+
+                $listUrl = $response.nextLink
+                if ($listUrl) {
+                    $listUri = [Uri]$listUrl
+                    $listUrl = $Env:URL + ($listUri.PathAndQuery -replace "^/secrets", "")
+                }
+            } while ($listUrl))
+
+            if ($Env:DEBUG_MODE -eq "true") {
+                Write-Host "* Secrets to retrieve: $($secretsToRetrieve -join ', ')"
+            }
+
+            foreach ($secretName in $secretsToRetrieve) {
+                $secretResponse = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } "${Env:URL}/${secretName}?api-version=$apiVersion"
+                $secretContent = $secretResponse.value
+                $result[$secretName] = $secretContent
+                Add-SecretMask $secretContent
+            }
+        }
+
+        $resultJson = $result | ConvertTo-Json -Compress
+        # Add-SecretMask $resultJson
+        "secrets=$resultJson" >> $Env:GITHUB_OUTPUT
