@@ -17,6 +17,13 @@ paths:
       responses:
         '200':
           description: ''
+  '/':
+    get:
+      summary: List secrets
+      operationId: list-secrets
+      responses:
+        '200':
+          description: ''
 components:
   securitySchemes:
     apiKeyHeader:

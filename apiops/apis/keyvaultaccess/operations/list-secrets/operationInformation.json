@@ -1,0 +1,15 @@
+{
+  "id": "/subscriptions/4c4efac6-fc38-4e9c-8c85-ddb2726ca4b1/resourceGroups/rg-FabricTest/providers/Microsoft.ApiManagement/service/apim-fabricutils/apis/keyvaultaccess/operations/list-secrets",
+  "type": "Microsoft.ApiManagement/service/apis/operations",
+  "name": "list-secrets",
+  "properties": {
+    "displayName": "List secrets",
+    "method": "GET",
+    "urlTemplate": "/",
+    "templateParameters": [],
+    "description": "",
+    "responses": [],
+    "policies": null,
+    "effectivePath": null
+  }
+}
