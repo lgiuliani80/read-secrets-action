@@ -90,7 +90,7 @@ ${{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
 ### Behavior
 
 - The **latest version** of each secret is returned.
-- Every value is registered as a log mask. Do not print the whole `secrets` output: values that are escaped in JSON (quotes, backslashes, new lines) may not be masked in that form.
+- Every value is registered as a log mask.
 - Failed HTTP calls are retried up to 3 times, after 1, 2 and 4 seconds.
 - The runner needs PowerShell (`pwsh`). `debug-mode` requires PowerShell 7.5 or later.
 - If this repository is private, [allow access to the action](https://docs.github.com/en/actions/sharing-automations/sharing-actions-and-workflows-from-your-private-repository) from the consuming repositories.
