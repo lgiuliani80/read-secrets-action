@@ -1,0 +1,11 @@
+{
+  "id": "/subscriptions/4c4efac6-fc38-4e9c-8c85-ddb2726ca4b1/resourceGroups/rg-FabricTest/providers/Microsoft.ApiManagement/service/apim-fabricutils/namedValues/WorkspaceIdentityClientId",
+  "type": "Microsoft.ApiManagement/service/namedValues",
+  "name": "WorkspaceIdentityClientId",
+  "properties": {
+    "displayName": "WorkspaceIdentityClientId",
+    "value": "5e2a3658-b3b9-4945-9165-9f151ffd4de1",
+    "tags": [],
+    "secret": false
+  }
+}
