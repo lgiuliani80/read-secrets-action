@@ -8,7 +8,7 @@
     <!-- Throttle, authorize, validate, cache, or transform the requests -->
     <inbound>
         <base />
-        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized" output-token-variable-name="token">
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized" output-token-variable-name="ghtoken">
             <openid-config url="{{GitHubIssuer}}/.well-known/openid-configuration" />
             <audiences>
                 <audience>api://AzureADTokenExchange</audience>
@@ -21,9 +21,9 @@
                 </claim>
             </required-claims> -->
         </validate-jwt>
-        <trace source="token" severity="information">
+        <trace source="ghtoken" severity="information">
             <message>Key Vault Access</message>
-            <metadata name="sub" value="@(((Jwt)context.Variables["token"]).Subject)" />
+            <metadata name="sub" value="@(((Jwt)context.Variables["ghtoken"]).Subject)" />
         </trace>
         <authentication-managed-identity resource="https://vault.azure.net" output-token-variable-name="token" />
         <set-header name="Authorization" exists-action="override">
