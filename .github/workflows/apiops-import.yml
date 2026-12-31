@@ -15,6 +15,7 @@ env:
 
 jobs:
   import:
+    name: Import from APIM
     runs-on: ubuntu-latest
     env:
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -63,11 +64,6 @@ jobs:
             --output "$APIOPS_ARTIFACT_PATH" \
             --remove-stale
 
-      - run: |
-          git status
-          echo "-----"
-          git diff
-      
       - name: Generate branch name
         id: branch
         shell: bash
