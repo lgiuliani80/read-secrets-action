@@ -45,7 +45,7 @@ jobs:
         uses: lgiuliani80/read-secrets-action@master
         with:
           url: ${{ vars.SECRETS_URL }} # https://<apim-name>.azure-api.net/secrets
-          secrets: db-password, api-key
+          secrets: db-password, api-key # just omit to retrieve all secrets. Regex is supported with `is-regex: true`
 
       - name: Use a secret
         shell: bash
