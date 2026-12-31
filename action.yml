@@ -57,8 +57,27 @@ runs:
             "::add-mask::$escapedSecret"
         }
 
+        function Invoke-RestMethodWithRetry {
+            param(
+                [string]$Uri,
+                [hashtable]$Headers
+            )
+
+            for ($attempt = 0; $attempt -le 3; $attempt++) {
+                try {
+                    return Invoke-RestMethod -Uri $Uri -Headers $Headers -ErrorAction Stop
+                } catch {
+                    if ($attempt -eq 3) {
+                        throw
+                    }
+                    Write-Warning "HTTP request failed; retry $($attempt + 1) of 3."
+                    Start-Sleep -Seconds ([math]::Pow(2, $attempt))
+                }
+            }
+        }
+
         # Gets Github Action JWT token
-        $tokenResponse = irm -Headers @{ Authorization = "Bearer $Env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } "${Env:ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api%3a%2f%2fAzureADTokenExchange"
+        $tokenResponse = Invoke-RestMethodWithRetry -Headers @{ Authorization = "Bearer $Env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "${Env:ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api%3a%2f%2fAzureADTokenExchange"
 
         if ($Env:DEBUG_MODE -eq "true") {
             $claimsB64Url = $tokenResponse.value.Split('.')[1]
@@ -76,14 +95,13 @@ runs:
         if ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -ne "*") {
             $secretsArray = ($Env:SECRETS -split ",").Trim() | Where-Object { $_ -ne "" }
             foreach ($secretName in $secretsArray) {
-                $response = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } "${Env:URL}/${secretName}?api-version=$apiVersion"
+                $response = Invoke-RestMethodWithRetry -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } -Uri "${Env:URL}/${secretName}?api-version=$apiVersion"
                 $secretContent = $response.value
                 $result[$secretName] = $secretContent
                 Add-SecretMask $secretContent
             }
         } else {
             $takeAll = ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -eq "*")
-            $vaultUri = [Uri]$Env:URL
             $listUrl = "${Env:URL}?api-version=$apiVersion"
             $visitedUrls = [System.Collections.Generic.HashSet[string]]::new()
             $secretsToRetrieve = @(do {
@@ -91,7 +109,13 @@ runs:
                     throw "Key Vault returned a repeated pagination link."
                 }
 
-                $response = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } $listUrl
+                $response = Invoke-RestMethodWithRetry -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } -Uri $listUrl
+                if ($Env:DEBUG_MODE -eq "true") {
+                    Write-Host "---"
+                    Write-Host "* Request URL: $listUrl"
+                    Write-Host "* Retrieved secrets page:"
+                    Write-Host $response
+                }
                 $response.value | Where-Object { $takeAll -or $_.name -match $Env:SECRETS } | ForEach-Object { $_.name }
 
                 $listUrl = $response.nextLink
@@ -106,7 +130,7 @@ runs:
             }
 
             foreach ($secretName in $secretsToRetrieve) {
-                $secretResponse = irm -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } "${Env:URL}/${secretName}?api-version=$apiVersion"
+                $secretResponse = Invoke-RestMethodWithRetry -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } -Uri "${Env:URL}/${secretName}?api-version=$apiVersion"
                 $secretContent = $secretResponse.value
                 $result[$secretName] = $secretContent
                 Add-SecretMask $secretContent
