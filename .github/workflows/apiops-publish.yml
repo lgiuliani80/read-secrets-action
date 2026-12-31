@@ -1,4 +1,4 @@
-name: APIOps publish
+name: APIOps Publish
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-name: APIOps import
+name: APIOps Import
 
 on:
   workflow_dispatch:
