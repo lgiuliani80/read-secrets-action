@@ -92,7 +92,7 @@ ${{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
 - The **latest version** of each secret is returned.
 - Every value is registered as a log mask.
 - Failed HTTP calls are retried up to 3 times, after 1, 2 and 4 seconds.
-- The runner needs PowerShell (`pwsh`). `debug-mode` requires PowerShell 7.5 or later.
+- The runner needs PowerShell 7 (`pwsh`), which is cross-platform. All Github-hosted runners include it by default.
 - If this repository is private, [allow access to the action](https://docs.github.com/en/actions/sharing-automations/sharing-actions-and-workflows-from-your-private-repository) from the consuming repositories.
 
 ## Deploy on Azure
