@@ -63,19 +63,19 @@ runs:
                 [hashtable]$Headers
             )
 
-            Write-Host "## URL: $Uri"
-            Write-Host "## Headers: $($Headers | Out-String)"
+            # Write-Host "## URL: $Uri"
+            # Write-Host "## Headers: $($Headers | Out-String)"
 
             for ($attempt = 0; $attempt -le 3; $attempt++) {
                 try {
                     return Invoke-RestMethod -Uri $Uri -Headers $Headers -ErrorAction Stop
                 } catch {
-                    Write-Host "## HTTP request failed on attempt $($attempt + 1). Error: $($_.Exception.Message)"
+                    # Write-Host "## HTTP request failed on attempt $($attempt + 1). Error: $($_.Exception.Message)"
 
                     if ($attempt -eq 3) {
                         throw
                     }
-                    Write-Warning "HTTP request failed; retry $($attempt + 1) of 3."
+                    Write-Warning "HTTP request failed; retry $($attempt + 1) of 3. Error: $($_.Exception.Message)"
                     Start-Sleep -Seconds ([math]::Pow(2, $attempt))
                 }
             }
@@ -93,7 +93,7 @@ runs:
             Write-Host "* Issuer  : $($claims.iss)"
             Write-Host "* Audience: $($claims.aud)"
             Write-Host "* Subject : $($claims.sub)"
-            Write-Host "* Encoded token : $([Convert]::ToBase64String([System.Text.Encoding]::Utf8.GetBytes($tokenResponse.value)))"
+            # Write-Host "* Encoded token : $([Convert]::ToBase64String([System.Text.Encoding]::Utf8.GetBytes($tokenResponse.value)))"
         }
 
         $result = @{}
