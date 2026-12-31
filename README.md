@@ -32,9 +32,11 @@ $env:GH_HOST = "<subdomain>.ghe.com"
 ## Using the action
 
 ```yaml
+# MANDATORY SECTION!
+# The following permissions are required for the action to function correctly.
 permissions:
   contents: read
-  id-token: write # required to request the OIDC token
+  id-token: write
 
 jobs:
   build:
