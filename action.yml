@@ -92,7 +92,7 @@ runs:
 
         $result = @{}
 
-        if ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -ne "*") {
+        if ($Env:IS_REGEX -ne "true" -and $Env:SECRETS -ne "*") {
             $secretsArray = ($Env:SECRETS -split ",").Trim() | Where-Object { $_ -ne "" }
             foreach ($secretName in $secretsArray) {
                 $response = Invoke-RestMethodWithRetry -Headers @{ Authorization = "Bearer $($tokenResponse.value)" } -Uri "${Env:URL}/${secretName}?api-version=$apiVersion"
@@ -101,7 +101,7 @@ runs:
                 Add-SecretMask $secretContent
             }
         } else {
-            $takeAll = ($Env:IS_REGEX -eq "false" -and $Env:SECRETS -eq "*")
+            $takeAll = ($Env:IS_REGEX -ne "true" -and $Env:SECRETS -eq "*")
             $listUrl = "${Env:URL}?api-version=$apiVersion"
             $visitedUrls = [System.Collections.Generic.HashSet[string]]::new()
             $secretsToRetrieve = @(do {
@@ -116,7 +116,8 @@ runs:
                     Write-Host "* Retrieved secrets page:"
                     Write-Host $response
                 }
-                $response.value | Where-Object { $takeAll -or $_.name -match $Env:SECRETS } | ForEach-Object { $_.name }
+                $secretNames = $response.value | ForEach-Object { $_.id.Split('/')[-1] }
+                $secretNames | Where-Object { $takeAll -or ($_ -match $Env:SECRETS) }
 
                 $listUrl = $response.nextLink
                 if ($listUrl) {
