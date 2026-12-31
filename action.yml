@@ -63,10 +63,15 @@ runs:
                 [hashtable]$Headers
             )
 
+            Write-Host "## URL: $Uri"
+            Write-Host "## Headers: $($Headers | Out-String)"
+
             for ($attempt = 0; $attempt -le 3; $attempt++) {
                 try {
                     return Invoke-RestMethod -Uri $Uri -Headers $Headers -ErrorAction Stop
                 } catch {
+                    Write-Host "## HTTP request failed on attempt $($attempt + 1). Error: $($_.Exception.Message)"
+
                     if ($attempt -eq 3) {
                         throw
                     }
