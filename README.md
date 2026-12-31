@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Read secrets
         id: vault
-        uses: lgiuliani80/read-secrets-action@master
+        uses: <your-org-name>/read-secrets-action@<tag-name> # Replace <your-org-name> and <tag-name> with your organization and the tag of the action you want to use
         with:
           url: ${{ vars.SECRETS_URL }} # https://<apim-name>.azure-api.net/secrets
           secrets: db-password, api-key # just omit to retrieve all secrets. Regex is supported with `is-regex: true`
