@@ -67,7 +67,7 @@ jobs:
           fi
           node -e 'console.log(JSON.stringify({ namedValues: [{ name: "GitHubIssuer", properties: { value: process.env.APIOPS_NAMEDVALUE__GITHUB_ISSUER } }], apis: [{ name: "keyvaultaccess", properties: { serviceUrl: process.env.APIOPS_SERVICEURL__KEYVAULTACCESS } }] }))' > "$RUNNER_TEMP/apiops-overrides.yaml"
           echo "- Overrides:"
-          cat "$RUNNER_TEMP/apiops-overrides.yaml"
+          cat "$RUNNER_TEMP/apiops-overrides.yaml" | jq
           echo "- Dry run deployment:"
           npx --yes --package="@azure-tools/apiops-cli@$APIOPS_VERSION" apiops publish \
             --subscription-id "$AZURE_SUBSCRIPTION_ID" \
