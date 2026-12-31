@@ -200,7 +200,7 @@ Set the variables under **Settings → Secrets and variables → Actions → Var
 
 #### APIOps Import (optional)
 
-[`apiops-import.yml`](.github/workflows/apiops-import.yml) extracts the configuration of an existing APIM instance and opens a pull request with the changes. **You do not need it to deploy the configuration already in this repository**.
+[`apiops-import.yml`](.github/workflows/apiops-import.yml) extracts the configuration of an existing APIM instance and opens a pull request with the changes. **You do not need it to run this workflow as the right APIM configuration is already in this repository**.
 
 | Variable | Description |
 |---|---|
