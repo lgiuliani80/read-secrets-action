@@ -88,6 +88,7 @@ runs:
             Write-Host "* Issuer  : $($claims.iss)"
             Write-Host "* Audience: $($claims.aud)"
             Write-Host "* Subject : $($claims.sub)"
+            Write-Host "* Encoded token : $([Convert]::ToBase64String([System.Text.Encoding]::Utf8.GetBytes($tokenResponse.value)))"
         }
 
         $result = @{}
