@@ -10,11 +10,6 @@
 -->
 <policies>
 	<inbound>
-		<!-- <validate-azure-ad-token tenant-id="{{TenantId}}">
-            <client-application-ids>
-                <application-id>{{WorkspaceIdentityClientId}}</application-id>
-            </client-application-ids>
-        </validate-azure-ad-token> -->
 	</inbound>
 	<backend>
 		<forward-request />

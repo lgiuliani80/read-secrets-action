@@ -8,6 +8,12 @@
 	<!-- Throttle, authorize, validate, cache, or transform the requests -->
 	<inbound>
 		<base />
+		<validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized">
+            <openid-config url="https://login.microsoftonline.com/{{TenantId}}/.well-known/openid-configuration" />
+            <audiences>
+                <audience>{{WorkspaceIdentityClientId}}</audience>
+            </audiences>
+        </validate-jwt>
 		<authentication-managed-identity resource="https://vault.azure.net" output-token-variable-name="token" />
 		<set-header name="Authorization" exists-action="override">
 			<value>@("Bearer " + context.Variables["token"])</value>

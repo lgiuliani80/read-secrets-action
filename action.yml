@@ -8,7 +8,7 @@ description: |
 
   Use the retrieved secrets in subsequent steps via:
 
-  ${{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
+  [dollar]{{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
 
   NOTE: the LAST version of each secret will be retrieved.
 
