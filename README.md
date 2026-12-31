@@ -4,11 +4,30 @@ A composite GitHub Action that reads Azure Key Vault secrets **without storing a
 
 The action requests a GitHub OIDC token and presents it to a Key Vault "secrets" facade published on Azure API Management (APIM). APIM validates the token and calls Key Vault with its managed identity, so the vault can stay completely private. This repository also contains everything needed to deploy that backend.
 
+- [GitHub.com and GHE.com](#githubcom-and-ghecom)
 - [Using the action](#using-the-action)
 - [Deploy on Azure](#deploy-on-azure)
   - [Infrastructure (Bicep)](#1-infrastructure-bicep)
   - [API configuration (APIOps)](#2-api-configuration-apiops)
 - [Verify the deployment](#verify-the-deployment)
+
+## GitHub.com and GHE.com
+
+Both GitHub.com and GitHub Enterprise Cloud with data residency (GHE.com) are supported. They use different OIDC issuers:
+
+| Platform | OIDC issuer (`<issuer-url>`) |
+|---|---|
+| GitHub.com | `https://token.actions.githubusercontent.com` |
+| GHE.com | `https://token.actions.<subdomain>.ghe.com` |
+
+`<subdomain>` is your enterprise subdomain, as in `https://<subdomain>.ghe.com`. Use the matching issuer wherever this document refers to `<issuer-url>`.
+
+On GHE.com, sign in with the GitHub CLI and select your host before running the `gh` commands below:
+
+```powershell
+gh auth login --hostname <subdomain>.ghe.com
+$env:GH_HOST = "<subdomain>.ghe.com"
+```
 
 ## Using the action
 
@@ -79,7 +98,7 @@ ${{ fromJSON(steps.vault.outputs.secrets)['secret-name'] }}
 ```mermaid
 flowchart LR
     runner["GitHub Actions runner<br/>read-secrets-action"]
-    issuer["GitHub OIDC issuer<br/>token.actions.githubusercontent.com"]
+    issuer["GitHub OIDC issuer<br/>GitHub.com: token.actions.githubusercontent.com<br/>GHE.com: token.actions.SUBDOMAIN.ghe.com"]
 
     subgraph azure["Azure resource group"]
         apim["API Management - Standard v2<br/>apim-*<br/>public gateway, system-assigned identity"]
@@ -153,16 +172,16 @@ Remove-Item secret.json
 
 The APIM configuration (the `keyvaultaccess` API, its policy and the `GitHubIssuer` named value) is stored in [`apiops/`](apiops) and managed with the [APIOps CLI](https://github.com/Azure/apiops-cli).
 
-> **IMPORTANT**: the [API policy](apiops/apis/keyvaultaccess/policy.xml) validates the token issuer and audience only, and the `required-claims` block is commented out. As shipped, a workflow in **any GitHub repository** that knows the URL can read the secrets. Uncomment the block and restrict it to your organization, repository or branch (claims such as `repository_owner`, `repository` or `ref`).  
+> **IMPORTANT**: the [API policy](apiops/apis/keyvaultaccess/policy.xml) validates the token issuer and audience only, and the `required-claims` block is commented out. As shipped, on GitHub.com a workflow in **any GitHub repository** that knows the URL can read the secrets. Uncomment the block and restrict it to your organization, repository or branch (claims such as `repository_owner`, `repository` or `ref`).  
 >
-> *Data Residency enterprises have an Enterprise-dedicated Issuer URL, so even if the `required-claims` block is commented out, only workflows belonging to the enterprise can read the secrets.*
+> *Data Residency enterprises have an Enterprise-dedicated Issuer URL, so even if the `required-claims` block is commented out, only workflows belonging to the enterprise can read the secrets. Any repository in the enterprise still can, so restrict the claims if that is too broad.*
 
 #### Prerequisites
 
 The workflows sign in to Azure with OIDC, using a user-assigned managed identity or an Entra app registration:
 
 1. Add a federated credential for this repository's default branch:
-   - Issuer: `https://token.actions.githubusercontent.com`
+   - Issuer: `<issuer-url>` (see [GitHub.com and GHE.com](#githubcom-and-ghecom))
    - Audience: `api://AzureADTokenExchange`
    - Subject: `repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/master`
 
@@ -200,8 +219,8 @@ Set the variables under **Settings → Secrets and variables → Actions → Var
 | `AZURE_SUBSCRIPTION_ID` | yes | Subscription containing APIM. |
 | `APIM_TARGET_RESOURCE_GROUP` | yes | Resource group of the target APIM. |
 | `APIM_TARGET_SERVICE_NAME` | yes | Name of the target APIM, e.g. `apim-<appname>-dev-itn01`. |
-| `APIOPS_NAMEDVALUE__GITHUB_ISSUER` | yes | `https://token.actions.githubusercontent.com` (no trailing slash). Overrides the `GitHubIssuer` named value. |
-| `APIOPS_SERVICEURL__KEYVAULTACCESS` | yes | `https://<key-vault-name>.vault.azure.net/secrets/`. Overrides the API backend URL. |
+| `APIOPS_NAMEDVALUE__GITHUB_ISSUER` | yes | `<issuer-url>` without trailing slash: `https://token.actions.githubusercontent.com` (GitHub.com) or `https://token.actions.<subdomain>.ghe.com` (GHE.com). It's the value for `GitHubIssuer` named value. |
+| `APIOPS_SERVICEURL__KEYVAULTACCESS` | yes | `https://<key-vault-name>.vault.azure.net/secrets/`. It's the value for the API backend URL. |
 | `APIOPS_ARTIFACT_PATH` | no | Artifact folder. Default `apiops`. |
 | `APIOPS_VERSION` | no | APIOps CLI version. Default `1.0.5`. |
 | `APIOPS_NODE_VERSION` | no | Node.js version. Default `22`. |
@@ -237,6 +256,6 @@ A successful run reports the number of retrieved secrets and, if `secret_name` i
 
 If it fails:
 
-- **401**: check the `GitHubIssuer` named value and any `required-claims` in the policy.
+- **401**: check that the `GitHubIssuer` named value matches the issuer of your platform (the workflow log shows it on the `Issuer` line, since `debug-mode` is on), and check any `required-claims` in the policy.
 - **403**: check the APIM identity's role on the vault (new role assignments can take a few minutes), the private endpoint and DNS, and that the requested secrets are enabled.
 - **404**: check that the APIOps publish succeeded, `SECRETS_URL` is correct and the secret exists.
