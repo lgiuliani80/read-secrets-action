@@ -1,0 +1,22 @@
+{
+  "id": "/subscriptions/4c4efac6-fc38-4e9c-8c85-ddb2726ca4b1/resourceGroups/rg-FabricTest/providers/Microsoft.ApiManagement/service/apim-fabricutils/apis/keyvaultaccess/operations/read-secret",
+  "type": "Microsoft.ApiManagement/service/apis/operations",
+  "name": "read-secret",
+  "properties": {
+    "displayName": "Read secret",
+    "method": "GET",
+    "urlTemplate": "/{secretId}",
+    "templateParameters": [
+      {
+        "name": "secretId",
+        "type": "",
+        "required": true,
+        "values": []
+      }
+    ],
+    "description": "",
+    "responses": [],
+    "policies": null,
+    "effectivePath": null
+  }
+}
