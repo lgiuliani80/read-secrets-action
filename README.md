@@ -155,8 +155,6 @@ Notes:
 
 - You need permission to create resource groups, resources and role assignments.
 - Key Vault and APIM names must be globally unique, so choose your own `appname`. The Key Vault name is limited to 24 characters.
-- Resources are tagged `SecurityControl=Ignore`; adjust the tag to your organization's policies.
-- See [`infra/README.md`](infra/README.md) for networking details.
 
 #### Add a test secret
 
