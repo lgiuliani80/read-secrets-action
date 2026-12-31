@@ -116,8 +116,10 @@ flowchart LR
 
         dns["Private DNS zone<br/>privatelink.vaultcore.azure.net"]
         kv["Key Vault kv-*<br/>public network access disabled"]
+        log["Log Analytics workspace<br/>log-*"]
     end
 
+    apim -. "diagnostic settings: all logs" .-> log
     runner -- "1. request OIDC token" --> issuer
     runner -- "2. HTTPS + OIDC token" --> apim
     apim -. "3. fetch signing keys" .-> issuer
@@ -131,6 +133,8 @@ flowchart LR
 ### 1. Infrastructure (Bicep)
 
 [`infra/main.bicep`](infra/main.bicep) is a subscription-scope deployment that creates the resource group and the resources shown above. Resources are named `<type>-<appname>-<env>-<locShort><instanceId>`.
+
+All APIM logs are sent to the Log Analytics workspace (30-day retention), in resource-specific tables such as `ApiManagementGatewayLogs`. Here under `TraceRecords` you can find the data traced using the `<trace>` policy, like the `sub` of the incoming JWT token, to correlate accesses with specific workflows running on specific branches / environments of specific repositories, thus giving full traceability across the system.
 
 | Parameter | Default | Description |
 |---|---|---|

@@ -163,6 +163,34 @@ resource apim 'Microsoft.ApiManagement/service@2024-05-01' = {
   }
 }
 
+resource logWorkspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'log-${suffix}'
+  location: location
+  tags: tags
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+  }
+}
+
+resource apimDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  name: 'diag-log-${suffix}'
+  scope: apim
+  properties: {
+    workspaceId: logWorkspace.id
+    // Resource-specific tables (e.g. ApiManagementGatewayLogs) instead of AzureDiagnostics
+    logAnalyticsDestinationType: 'Dedicated'
+    logs: [
+      {
+        categoryGroup: 'allLogs'
+        enabled: true
+      }
+    ]
+  }
+}
+
 resource vaultSecretsUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(vault.id, apim.id, keyVaultSecretsUserRoleId)
   scope: vault
