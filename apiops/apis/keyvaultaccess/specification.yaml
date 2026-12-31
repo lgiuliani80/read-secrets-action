@@ -3,6 +3,8 @@ info:
   title: KeyVaultAccess
   description: ''
   version: '1.0'
+servers:
+  - url: https://apim-fabricutils.azure-api.net/secrets
 paths:
   '/{secretId}':
     get:
@@ -13,11 +15,11 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: ''
       responses:
         '200':
           description: ''
-  '/':
+  /:
     get:
       summary: List secrets
       operationId: list-secrets
