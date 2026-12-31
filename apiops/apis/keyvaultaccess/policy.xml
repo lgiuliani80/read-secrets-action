@@ -9,9 +9,9 @@
 	<inbound>
 		<base />
 		<validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized">
-            <openid-config url="https://login.microsoftonline.com/{{TenantId}}/.well-known/openid-configuration" />
+            <openid-config url="{{GitHubIssuer}}/.well-known/openid-configuration" />
             <audiences>
-                <audience>{{WorkspaceIdentityClientId}}</audience>
+                <audience>api://AzureADTokenExchange</audience>
             </audiences>
         </validate-jwt>
 		<authentication-managed-identity resource="https://vault.azure.net" output-token-variable-name="token" />

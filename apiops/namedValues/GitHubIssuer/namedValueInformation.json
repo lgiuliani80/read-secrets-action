@@ -1,0 +1,11 @@
+{
+  "id": "/subscriptions/4c4efac6-fc38-4e9c-8c85-ddb2726ca4b1/resourceGroups/rg-FabricTest/providers/Microsoft.ApiManagement/service/apim-fabricutils/namedValues/TenantId",
+  "type": "Microsoft.ApiManagement/service/namedValues",
+  "name": "GitHubIssuer",
+  "properties": {
+    "displayName": "GitHubIssuer",
+    "value": "https://token.actions.githubusercontent.com",
+    "tags": [],
+    "secret": false
+  }
+}
