@@ -5,30 +5,41 @@
 -->
 <!-- Add policies as children to the <inbound>, <outbound>, <backend>, and <on-error> elements -->
 <policies>
-	<!-- Throttle, authorize, validate, cache, or transform the requests -->
-	<inbound>
-		<base />
-		<validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized">
+    <!-- Throttle, authorize, validate, cache, or transform the requests -->
+    <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized" output-token-variable-name="token">
             <openid-config url="{{GitHubIssuer}}/.well-known/openid-configuration" />
             <audiences>
                 <audience>api://AzureADTokenExchange</audience>
             </audiences>
+			<!-- Uncomment the following block to allow only specific organizations to access the vault -->
+            <!-- <required-claims>
+                <claim name="repository_owner" match="any">
+                    <value>organization-name-1</value>
+                    <value>organization-name-2</value>
+                </claim>
+            </required-claims> -->
         </validate-jwt>
-		<authentication-managed-identity resource="https://vault.azure.net" output-token-variable-name="token" />
-		<set-header name="Authorization" exists-action="override">
-			<value>@("Bearer " + context.Variables["token"])</value>
-		</set-header>
-	</inbound>
-	<!-- Control if and how the requests are forwarded to services  -->
-	<backend>
-		<base />
-	</backend>
-	<!-- Customize the responses -->
-	<outbound>
-		<base />
-	</outbound>
-	<!-- Handle exceptions and customize error responses  -->
-	<on-error>
-		<base />
-	</on-error>
+        <trace source="token" severity="information">
+            <message>Key Vault Access</message>
+            <metadata name="sub" value="@(((Jwt)context.Variables["token"]).Subject)" />
+        </trace>
+        <authentication-managed-identity resource="https://vault.azure.net" output-token-variable-name="token" />
+        <set-header name="Authorization" exists-action="override">
+            <value>@("Bearer " + context.Variables["token"])</value>
+        </set-header>
+    </inbound>
+    <!-- Control if and how the requests are forwarded to services  -->
+    <backend>
+        <base />
+    </backend>
+    <!-- Customize the responses -->
+    <outbound>
+        <base />
+    </outbound>
+    <!-- Handle exceptions and customize error responses  -->
+    <on-error>
+        <base />
+    </on-error>
 </policies>
