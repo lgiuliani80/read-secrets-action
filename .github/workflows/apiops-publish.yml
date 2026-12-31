@@ -23,6 +23,7 @@ jobs:
       APIOPS_ARTIFACT_PATH: ${{ vars.APIOPS_ARTIFACT_PATH || 'apiops' }}
       APIOPS_VERSION: ${{ vars.APIOPS_VERSION || '1.0.5' }}
       APIOPS_NAMEDVALUE__GITHUB_ISSUER: ${{ vars.APIOPS_NAMEDVALUE__GITHUB_ISSUER }}
+      APIOPS_SERVICEURL__KEYVAULTACCESS: ${{ vars.APIOPS_SERVICEURL__KEYVAULTACCESS }}
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       APIOPS_NODE_VERSION: ${{ vars.APIOPS_NODE_VERSION || '22' }}
@@ -30,7 +31,7 @@ jobs:
       - name: Validate configuration
         shell: bash
         run: |
-          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID APIM_RESOURCE_GROUP APIM_SERVICE_NAME APIOPS_ARTIFACT_PATH APIOPS_VERSION APIOPS_NODE_VERSION APIOPS_NAMEDVALUE__GITHUB_ISSUER; do
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID APIM_RESOURCE_GROUP APIM_SERVICE_NAME APIOPS_ARTIFACT_PATH APIOPS_VERSION APIOPS_NODE_VERSION APIOPS_NAMEDVALUE__GITHUB_ISSUER APIOPS_SERVICEURL__KEYVAULTACCESS; do
             if [[ -z "${!name}" ]]; then
               echo "::error::GitHub variable $name is not configured."
               exit 1
@@ -64,7 +65,7 @@ jobs:
             echo "::error::APIOps artifact directory does not exist."
             exit 1
           fi
-          node -e 'console.log(JSON.stringify({ namedValues: [{ name: "GitHubIssuer", properties: { value: process.env.APIOPS_NAMEDVALUE__GITHUB_ISSUER } }] }))' > "$RUNNER_TEMP/apiops-overrides.yaml"
+          node -e 'console.log(JSON.stringify({ namedValues: [{ name: "GitHubIssuer", properties: { value: process.env.APIOPS_NAMEDVALUE__GITHUB_ISSUER } }], apis: [{ name: "keyvaultaccess", properties: { serviceUrl: process.env.APIOPS_SERVICEURL__KEYVAULTACCESS } }] }))' > "$RUNNER_TEMP/apiops-overrides.yaml"
           npx --yes --package="@azure-tools/apiops-cli@$APIOPS_VERSION" apiops publish \
             --subscription-id "$AZURE_SUBSCRIPTION_ID" \
             --resource-group "$APIM_RESOURCE_GROUP" \
