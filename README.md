@@ -154,6 +154,7 @@ az deployment sub create `
 Notes:
 
 - You need permission to create resource groups, resources and role assignments.
+- API Management v2 instances do require `Microsoft.Web` provider registration in the subscription.
 - Key Vault and APIM names must be globally unique, so choose your own `appname`. The Key Vault name is limited to 24 characters.
 
 #### Add a test secret
