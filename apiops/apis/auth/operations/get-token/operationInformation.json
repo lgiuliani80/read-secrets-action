@@ -1,0 +1,26 @@
+{
+  "id": "/subscriptions/4c4efac6-fc38-4e9c-8c85-ddb2726ca4b1/resourceGroups/rg-FabricTest/providers/Microsoft.ApiManagement/service/apim-fabricutils/apis/auth/operations/get-token",
+  "type": "Microsoft.ApiManagement/service/apis/operations",
+  "name": "get-token",
+  "properties": {
+    "displayName": "Get Token",
+    "method": "GET",
+    "urlTemplate": "/auth/token",
+    "templateParameters": [],
+    "description": "",
+    "request": {
+      "queryParameters": [
+        {
+          "name": "resource",
+          "type": "",
+          "values": []
+        }
+      ],
+      "headers": [],
+      "representations": []
+    },
+    "responses": [],
+    "policies": null,
+    "effectivePath": null
+  }
+}
